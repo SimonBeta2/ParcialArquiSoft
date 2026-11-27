@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura C4 · Clima API (Equipo 1)</title>
+<style>
+  :root {
+    --fondo: #eef1f5; --panel: #ffffff; --marco: #ffffff; --texto: #1d2733; --suave: #5d6b7a; --borde: #d5dce4;
+    --persona: #08427b; --app: #1168bd; --comp: #85bbf0; --compTexto: #0b2f55; --datos: #1f6f8b; --obs: #6b4fa0;
+    --externo: #8a929c; --linea: #6f7c8b; --claseFondo: #fdfdfd; --claseBorde: #55606c; --claseTexto: #1d2733;
+    --nivel1: #2ea043; --nivel2: #d29922; --nivel3: #da3633;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fondo);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #0f1419; --panel: #1a2129; --marco: #161c23; --texto: #e6ebf0; --suave: #9aa6b2; --borde: #2c3642;
+            --linea: #8b98a8; --claseFondo: #1f2730; --claseBorde: #8d99a6; --claseTexto: #e6ebf0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { padding: .9rem 1.4rem .4rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: end; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  .sub { color: var(--suave); font-size: .9rem; margin: .2rem 0 0; }
+  .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+  button.b { font: inherit; font-size: .9rem; padding: .45rem .85rem; border-radius: 6px; cursor: pointer;
+             border: 1px solid var(--app); background: var(--panel); color: var(--app); }
+  button.b.primario { background: var(--app); color: #fff; }
+  button.b:disabled { opacity: .4; cursor: default; }
+  nav.migas { display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; padding: 0 1.4rem .5rem; font-size: .95rem; }
+  nav.migas button { background: none; border: none; font: inherit; cursor: pointer; padding: .15rem .35rem; border-radius: 4px; color: var(--app); }
+  nav.migas button[aria-current] { color: var(--texto); font-weight: 650; cursor: default; }
+  nav.migas .punto { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .35rem; vertical-align: 0; }
+  nav.migas .sep { color: var(--suave); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1rem; padding: 0 1.4rem 1.4rem; }
+  @media (max-width: 950px) { main { grid-template-columns: 1fr; } }
+  .lienzo { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  svg { display: block; width: 100%; height: calc(100vh - 140px); min-height: 460px; }
+  aside { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 1rem 1.1rem; align-self: start; }
+  aside h2 { margin: 0 0 .15rem; font-size: 1.08rem; }
+  aside .tec { display: block; font-size: .8rem; color: var(--suave); margin-bottom: .5rem; }
+  aside ul { padding-left: 1.1rem; margin: .4rem 0; }
+  aside li { margin: .3rem 0; font-size: .9rem; }
+  aside code { font-size: .8rem; background: var(--fondo); padding: .05rem .3rem; border-radius: 4px; }
+  .leyenda { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .8rem; font-size: .8rem; color: var(--suave); margin-top: .8rem; }
+  .leyenda i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; }
+
+  .nivel { transition: opacity .35s; }
+  .nivel.oculto { opacity: 0; pointer-events: none; }
+  .marco { fill: var(--marco); stroke: var(--borde); stroke-width: 2; }
+  .titulo-nivel { font-size: 26px; font-weight: 700; fill: var(--texto); }
+  .subtitulo-nivel { font-size: 16px; fill: var(--suave); }
+  .limite { fill: none; stroke-width: 5; }
+  .limite-texto { font-size: 14px; font-weight: 650; fill: var(--suave); }
+  .nodo { cursor: pointer; }
+  .nodo:focus { outline: none; }
+  .nodo .caja { stroke-width: 2; transition: filter .15s; }
+  .nodo:hover .caja, .nodo:focus-visible .caja { filter: brightness(1.13); }
+  .nodo.sel .caja { stroke: #ff8c1a !important; stroke-width: 4; }
+  .nodo text { pointer-events: none; }
+  .t-nombre { font-weight: 700; font-size: 15px; }
+  .t-tecno { font-size: 11.5px; opacity: .9; }
+  .t-desc { font-size: 12px; }
+  .t-pista { font-size: 12px; font-weight: 700; }
+  .resalte { fill: none; stroke-width: 5; pointer-events: none; }
+  .zoomable .resalte { animation: latido 2s ease-in-out infinite; }
+  @keyframes latido { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .zoomable .resalte { animation: none; } }
+  .c-nombre { font-weight: 700; font-size: 13.5px; fill: var(--claseTexto); }
+  .c-este { font-size: 11px; fill: var(--suave); }
+  .c-linea { font-size: 11.5px; fill: var(--claseTexto); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .c-nota { font-size: 11px; fill: var(--suave); font-style: italic; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .arista path { fill: none; stroke: var(--linea); stroke-width: 1.8; }
+  .arista.punteada path { stroke-dasharray: 7 5; }
+  .etiqueta { font-size: 12px; fill: var(--suave); paint-order: stroke; stroke: var(--marco); stroke-width: 6px; stroke-linejoin: round; }
+  .zoom-flecha path { fill: none; stroke-width: 6; }
+  .zoom-flecha text { font-size: 30px; font-weight: 800; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Arquitectura de Clima API · modelo C4</h1>
+    <p class="sub">Equipo 1 · Arquitectura de Software, UdeA. Haga clic en el elemento resaltado para acercarse al siguiente nivel; clic en cualquier otro para ver su detalle.</p>
+  </div>
+  <div class="acciones">
+    <button class="b" id="btnAlejar">‹ Alejar</button>
+    <button class="b primario" id="btnAcercar">Acercar ›</button>
+    <button class="b" id="btnGeneral">Ver los 4 niveles</button>
+  </div>
+</header>
+<nav class="migas" id="migas" aria-label="Nivel del diagrama"></nav>
+<main>
+  <div class="lienzo">
+    <svg id="svg" role="img" aria-label="Diagrama C4 de la arquitectura">
+      <defs>
+        <marker id="m-flecha" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--linea)"/>
+        </marker>
+        <marker id="m-hereda" viewBox="0 0 12 12" refX="11.5" refY="6" markerWidth="13" markerHeight="13" orient="auto">
+          <path d="M0,0 L12,6 L0,12 z" fill="var(--marco)" stroke="var(--linea)" stroke-width="1.2"/>
+        </marker>
+        <marker id="m-rombo" viewBox="0 0 14 10" refX="0.5" refY="5" markerWidth="14" markerHeight="10" orient="auto">
+          <path d="M0,5 L7,0 L14,5 L7,10 z" fill="var(--linea)"/>
+        </marker>
+        <marker id="m-zoom1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--nivel1)"/></marker>
+        <marker id="m-zoom2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--nivel2)"/></marker>
+        <marker id="m-zoom3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--nivel3)"/></marker>
+      </defs>
+      <g id="mundo"></g>
+    </svg>
+  </div>
+  <aside id="detalle" aria-live="polite"></aside>
+</main>
+
+<!-- Modelo del diagrama. Coordenadas locales de cada nivel; cada arista es una polilínea ortogonal
+     trazada a mano. pruebas/verificar-diagrama.py comprueba que no haya solapes ni cruces. -->
+<script type="application/json" id="modelo">
+{
+  "niveles": [
+    {
+      "id": "contexto", "titulo": "Nivel 1 · Contexto", "subtitulo": "Sistema Clima API y quién lo usa",
+      "ox": 0, "oy": 0, "w": 1200, "h": 680, "zoom": "sistema",
+      "nodos": [
+        {"id": "usuario", "tipo": "persona", "x": 90, "y": 60, "w": 220, "h": 110, "nombre": "Usuario", "tecno": "Persona", "desc": ["Consulta y registra el", "clima de una ciudad"]},
+        {"id": "clienteApi", "tipo": "persona", "x": 490, "y": 60, "w": 220, "h": 110, "nombre": "Cliente de la API", "tecno": "Persona · Postman / Swagger", "desc": ["Consume la API REST", "directamente"]},
+        {"id": "operador", "tipo": "persona", "x": 890, "y": 60, "w": 220, "h": 110, "nombre": "Operador / DevOps", "tecno": "Persona", "desc": ["Vigila la salud", "del sistema"]},
+        {"id": "sistema", "tipo": "app", "x": 400, "y": 380, "w": 400, "h": 170, "nombre": "Sistema Clima API", "tecno": "Sistema de software", "desc": ["API RESTful versionada con HATEOAS,", "paginación, caché Redis, PostgreSQL", "y observabilidad completa", "⊕ Clic para acercar"]}
+      ],
+      "aristas": [
+        {"de": "usuario", "a": "sistema", "pts": [[200,170],[200,290],[520,290],[520,380]], "texto": "Consulta y registra el clima [HTTP]", "tx": 360, "ty": 280},
+        {"de": "clienteApi", "a": "sistema", "pts": [[600,170],[600,380]], "texto": "HTTP · HAL+JSON", "tx": 600, "ty": 335},
+        {"de": "operador", "a": "sistema", "pts": [[1000,170],[1000,290],[680,290],[680,380]], "texto": "Revisa métricas, logs y trazas", "tx": 840, "ty": 280}
+      ]
+    },
+    {
+      "id": "contenedores", "titulo": "Nivel 2 · Contenedores", "subtitulo": "Los 10 contenedores de docker-compose.yml",
+      "ox": 1400, "oy": 800, "w": 1200, "h": 1080, "zoom": "api",
+      "limite": {"x": 20, "y": 170, "w": 1160, "h": 850, "texto": "Sistema Clima API [Docker Compose]", "tx": 36, "ty": 1008, "anclaje": "start"},
+      "nodos": [
+        {"id": "usuario", "tipo": "persona", "x": 50, "y": 40, "w": 200, "h": 95, "nombre": "Usuario", "tecno": "Persona", "desc": []},
+        {"id": "clienteApi", "tipo": "persona", "x": 345, "y": 40, "w": 200, "h": 95, "nombre": "Cliente de la API", "tecno": "Postman / Swagger", "desc": []},
+        {"id": "operador", "tipo": "persona", "x": 950, "y": 40, "w": 200, "h": 95, "nombre": "Operador", "tecno": "Persona", "desc": []},
+        {"id": "frontend", "tipo": "app", "x": 50, "y": 210, "w": 200, "h": 100, "nombre": "Frontend", "tecno": "React + Vite · Nginx :3000", "desc": ["Consulta y registro", "siguiendo links HATEOAS"]},
+        {"id": "api", "tipo": "app", "x": 330, "y": 210, "w": 230, "h": 100, "nombre": "Clima API", "tecno": "Spring Boot 3.5 · Java 17", "desc": ["REST + HATEOAS · :8080", "⊕ Clic para acercar"]},
+        {"id": "loki", "tipo": "obs", "x": 660, "y": 210, "w": 200, "h": 100, "nombre": "Loki", "tecno": "grafana/loki:3.0 · :3100", "desc": ["Logs en JSON", "con traceId"]},
+        {"id": "grafana", "tipo": "obs", "x": 950, "y": 210, "w": 200, "h": 100, "nombre": "Grafana", "tecno": "grafana:11.1 · :3001", "desc": ["Dashboard", "«Clima API»"]},
+        {"id": "zipkin", "tipo": "obs", "x": 660, "y": 410, "w": 200, "h": 100, "nombre": "Zipkin", "tecno": "openzipkin/zipkin:3 · :9411", "desc": ["Trazas distribuidas"]},
+        {"id": "prometheus", "tipo": "obs", "x": 950, "y": 410, "w": 200, "h": 100, "nombre": "Prometheus", "tecno": "v2.53 · :9090", "desc": ["Métricas cada 15 s", "y reglas de alerta"]},
+        {"id": "postgres", "tipo": "datos", "x": 50, "y": 660, "w": 200, "h": 100, "nombre": "PostgreSQL 16", "tecno": "Base de datos", "desc": ["ciudades · climas"]},
+        {"id": "redis", "tipo": "datos", "x": 345, "y": 660, "w": 200, "h": 100, "nombre": "Redis 7", "tecno": "Caché en memoria", "desc": ["LRU · 128 MB"]},
+        {"id": "pgExporter", "tipo": "obs", "x": 50, "y": 850, "w": 200, "h": 100, "nombre": "postgres-exporter", "tecno": ":9187", "desc": ["Métricas de PostgreSQL"]},
+        {"id": "redisExporter", "tipo": "obs", "x": 345, "y": 850, "w": 200, "h": 100, "nombre": "redis-exporter", "tecno": ":9121", "desc": ["Métricas de Redis"]}
+      ],
+      "aristas": [
+        {"de": "usuario", "a": "frontend", "pts": [[150,135],[150,210]], "texto": "Usa [HTTP :3000]", "tx": 162, "ty": 192, "anclaje": "start"},
+        {"de": "clienteApi", "a": "api", "pts": [[445,135],[445,210]], "texto": "HTTP · HAL+JSON :8080", "tx": 457, "ty": 192, "anclaje": "start"},
+        {"de": "operador", "a": "grafana", "pts": [[1050,135],[1050,210]], "texto": "Dashboards [HTTP :3001]", "tx": 1038, "ty": 192, "anclaje": "end"},
+        {"de": "frontend", "a": "api", "pts": [[250,260],[330,260]], "texto": "proxy /api", "tx": 290, "ty": 250},
+        {"de": "api", "a": "loki", "pts": [[560,260],[660,260]], "texto": "logs", "tx": 610, "ty": 250},
+        {"de": "grafana", "a": "loki", "pts": [[950,260],[860,260]], "texto": "LogQL", "tx": 905, "ty": 250},
+        {"de": "api", "a": "zipkin", "pts": [[520,310],[520,460],[660,460]], "texto": "spans (Brave)", "tx": 590, "ty": 450},
+        {"de": "grafana", "a": "zipkin", "pts": [[970,310],[970,360],[760,360],[760,410]], "texto": "consulta trazas", "tx": 865, "ty": 350},
+        {"de": "grafana", "a": "prometheus", "pts": [[1050,310],[1050,410]], "texto": "PromQL", "tx": 1062, "ty": 365, "anclaje": "start"},
+        {"de": "prometheus", "a": "api", "pts": [[1010,510],[1010,580],[480,580],[480,310]], "texto": "scrape /actuator/prometheus", "tx": 745, "ty": 570},
+        {"de": "api", "a": "redis", "pts": [[430,310],[430,660]], "texto": "@Cacheable [RESP]", "tx": 442, "ty": 632, "anclaje": "start"},
+        {"de": "api", "a": "postgres", "pts": [[370,310],[370,600],[150,600],[150,660]], "texto": "JDBC / JPA", "tx": 260, "ty": 590},
+        {"de": "redisExporter", "a": "redis", "pts": [[445,850],[445,760]], "texto": "INFO", "tx": 457, "ty": 810, "anclaje": "start"},
+        {"de": "pgExporter", "a": "postgres", "pts": [[150,850],[150,760]], "texto": "estado de la BD", "tx": 162, "ty": 810, "anclaje": "start"},
+        {"de": "prometheus", "a": "redisExporter", "pts": [[1090,510],[1090,900],[545,900]], "texto": "scrape :9121", "tx": 820, "ty": 890},
+        {"de": "prometheus", "a": "pgExporter", "pts": [[1120,510],[1120,980],[150,980],[150,950]], "texto": "scrape :9187", "tx": 640, "ty": 970}
+      ]
+    },
+    {
+      "id": "componentes", "titulo": "Nivel 3 · Componentes", "subtitulo": "Dentro del contenedor Clima API",
+      "ox": 2800, "oy": 1980, "w": 1200, "h": 1040, "zoom": "servicio",
+      "limite": {"x": 20, "y": 170, "w": 1160, "h": 650, "texto": "Clima API [Spring Boot 3.5 · Java 17]", "tx": 1164, "ty": 190, "anclaje": "end"},
+      "nodos": [
+        {"id": "frontend", "tipo": "externoApp", "x": 310, "y": 40, "w": 220, "h": 90, "nombre": "Frontend", "tecno": "React + Nginx", "desc": []},
+        {"id": "clienteApi", "tipo": "persona", "x": 580, "y": 40, "w": 220, "h": 90, "nombre": "Cliente de la API", "tecno": "Postman / Swagger", "desc": []},
+        {"id": "raiz", "tipo": "comp", "x": 50, "y": 200, "w": 220, "h": 95, "nombre": "RaizController", "tecno": "GET /api/v1 · /api/v2", "desc": ["Punto de entrada", "HATEOAS"]},
+        {"id": "climaV1", "tipo": "comp", "x": 310, "y": 200, "w": 220, "h": 95, "nombre": "ClimaControllerV1", "tecno": "/api/v1/clima", "desc": ["GET · GET /{id} · POST", "representación plana"]},
+        {"id": "climaV2", "tipo": "comp", "x": 580, "y": 200, "w": 220, "h": 95, "nombre": "ClimaControllerV2", "tecno": "/api/v2/clima", "desc": ["GET · GET /{id} · POST", "representación anidada"]},
+        {"id": "ciudadV1", "tipo": "comp", "x": 850, "y": 200, "w": 220, "h": 95, "nombre": "CiudadControllerV1", "tecno": "/api/v1/ciudades", "desc": ["GET · GET /{id}", "catálogo paginado"]},
+        {"id": "errores", "tipo": "comp", "x": 50, "y": 340, "w": 220, "h": 80, "nombre": "GlobalExceptionHandler", "tecno": "@RestControllerAdvice", "desc": ["ProblemDetail RFC 7807"]},
+        {"id": "asmV1", "tipo": "comp", "x": 340, "y": 340, "w": 160, "h": 65, "nombre": "ClimaAssemblerV1", "tecno": "links HAL", "desc": []},
+        {"id": "asmV2", "tipo": "comp", "x": 610, "y": 340, "w": 160, "h": 65, "nombre": "ClimaAssemblerV2", "tecno": "links HAL", "desc": []},
+        {"id": "asmCiudad", "tipo": "comp", "x": 880, "y": 340, "w": 160, "h": 65, "nombre": "CiudadAssembler", "tecno": "links HAL", "desc": []},
+        {"id": "cacheConfig", "tipo": "comp", "x": 50, "y": 500, "w": 220, "h": 80, "nombre": "CacheConfig", "tecno": "RedisCacheManager", "desc": ["TTL 5 / 30 min"]},
+        {"id": "servicio", "tipo": "comp", "x": 560, "y": 490, "w": 260, "h": 100, "nombre": "ClimaService", "tecno": "@Service", "desc": ["Lógica, caché y métricas", "⊕ Clic para acercar"]},
+        {"id": "actuator", "tipo": "comp", "x": 920, "y": 490, "w": 220, "h": 100, "nombre": "Actuator + Micrometer", "tecno": "/actuator/*", "desc": ["métricas · Brave", "Loki4j"]},
+        {"id": "ciudadRepo", "tipo": "comp", "x": 440, "y": 660, "w": 200, "h": 75, "nombre": "CiudadRepository", "tecno": "Spring Data JPA", "desc": []},
+        {"id": "climaRepo", "tipo": "comp", "x": 740, "y": 660, "w": 200, "h": 75, "nombre": "ClimaRepository", "tecno": "Spring Data JPA", "desc": []},
+        {"id": "redis", "tipo": "externoDatos", "x": 60, "y": 870, "w": 200, "h": 90, "nombre": "Redis 7", "tecno": "Caché", "desc": []},
+        {"id": "postgres", "tipo": "externoDatos", "x": 590, "y": 870, "w": 200, "h": 90, "nombre": "PostgreSQL 16", "tecno": "Base de datos", "desc": []},
+        {"id": "observabilidad", "tipo": "externo", "x": 930, "y": 870, "w": 200, "h": 90, "nombre": "Observabilidad", "tecno": "Prometheus · Loki · Zipkin", "desc": []}
+      ],
+      "aristas": [
+        {"de": "frontend", "a": "climaV1", "pts": [[420,130],[420,200]], "texto": "HTTP /api/v1, /api/v2", "tx": 432, "ty": 160, "anclaje": "start"},
+        {"de": "clienteApi", "a": "climaV2", "pts": [[690,130],[690,200]], "texto": "HTTP · HAL+JSON", "tx": 702, "ty": 160, "anclaje": "start"},
+        {"de": "climaV1", "a": "asmV1", "pts": [[420,295],[420,340]]},
+        {"de": "climaV2", "a": "asmV2", "pts": [[690,295],[690,340]]},
+        {"de": "ciudadV1", "a": "asmCiudad", "pts": [[960,295],[960,340]]},
+        {"de": "climaV1", "a": "servicio", "pts": [[520,295],[520,440],[640,440],[640,490]], "texto": "llaman al servicio", "tx": 580, "ty": 430},
+        {"de": "climaV2", "a": "servicio", "pts": [[790,295],[790,450],[700,450],[700,490]]},
+        {"de": "ciudadV1", "a": "servicio", "pts": [[1060,295],[1060,465],[760,465],[760,490]]},
+        {"de": "servicio", "a": "cacheConfig", "pts": [[560,540],[270,540]], "texto": "@Cacheable / @CacheEvict", "tx": 415, "ty": 530},
+        {"de": "cacheConfig", "a": "redis", "pts": [[160,580],[160,870]], "texto": "RESP", "tx": 172, "ty": 850, "anclaje": "start"},
+        {"de": "servicio", "a": "actuator", "pts": [[820,540],[920,540]], "texto": "contador", "tx": 870, "ty": 530},
+        {"de": "actuator", "a": "observabilidad", "pts": [[1030,590],[1030,870]], "texto": "métricas · trazas · logs", "tx": 1018, "ty": 850, "anclaje": "end"},
+        {"de": "servicio", "a": "ciudadRepo", "pts": [[620,590],[620,625],[540,625],[540,660]]},
+        {"de": "servicio", "a": "climaRepo", "pts": [[760,590],[760,625],[840,625],[840,660]]},
+        {"de": "ciudadRepo", "a": "postgres", "pts": [[540,735],[540,790],[650,790],[650,870]]},
+        {"de": "climaRepo", "a": "postgres", "pts": [[840,735],[840,790],[730,790],[730,870]], "texto": "JDBC", "tx": 690, "ty": 782}
+      ]
+    },
+    {
+      "id": "codigo", "titulo": "Nivel 4 · Código", "subtitulo": "ClimaService y su modelo (diagrama de clases UML)",
+      "ox": 4200, "oy": 3120, "w": 1200, "h": 1000,
+      "limite": {"x": 10, "y": 10, "w": 1180, "h": 920},
+      "nodos": [
+        {"id": "excRegla", "tipo": "clase", "x": 30, "y": 40, "w": 270, "h": 50, "nombre": "ReglaNegocioException", "este": "RuntimeException → 422"},
+        {"id": "excConflicto", "tipo": "clase", "x": 30, "y": 110, "w": 270, "h": 50, "nombre": "ConflictoException", "este": "RuntimeException → 409"},
+        {"id": "excNoEncontrado", "tipo": "clase", "x": 30, "y": 180, "w": 270, "h": 50, "nombre": "RecursoNoEncontradoException", "este": "RuntimeException → 404"},
+        {"id": "servicioClase", "tipo": "clase", "x": 380, "y": 40, "w": 440, "h": 230, "nombre": "ClimaService", "este": "«@Service»",
+         "campos": ["- ciudadRepository: CiudadRepository", "- climaRepository: ClimaRepository", "- meterRegistry: MeterRegistry"],
+         "metodos": ["+ buscarPorCiudad(pais, ciudad, pagina, tamano): PaginaClima", "~   @Cacheable(\"clima-ciudad\")", "+ obtenerPorId(id): ClimaDto", "~   @Cacheable(\"clima-id\")", "+ crear(d: DatosClima): ClimaDto", "~   @CacheEvict(allEntries = true)", "+ listarCiudades(pais, pageable): Page<CiudadDto>", "+ obtenerCiudad(id): CiudadDto"]},
+        {"id": "ciudadRepoClase", "tipo": "clase", "x": 885, "y": 40, "w": 290, "h": 90, "nombre": "CiudadRepository", "este": "«interface» JpaRepository<Ciudad, Long>",
+         "metodos": ["+ findByNombreNormalizadoAndPais…(n, p)", "+ findByPaisNormalizado(pais, pageable)"]},
+        {"id": "climaRepoClase", "tipo": "clase", "x": 885, "y": 180, "w": 290, "h": 105, "nombre": "ClimaRepository", "este": "«interface» JpaRepository<Clima, Long>",
+         "metodos": ["+ findByCiudad(c, pageable): Page<Clima>", "+ findWithCiudadById(id): Optional", "+ existsByCiudadAndFechaMedicion(c, f)"]},
+        {"id": "datosClima", "tipo": "clase", "x": 30, "y": 330, "w": 270, "h": 205, "nombre": "DatosClima", "este": "«interface»",
+         "metodos": ["+ pais(), ciudad(), codigoPais()", "+ latitud(), longitud()", "+ temperatura(), sensacionTermica()", "+ temperaturaMin(), temperaturaMax()", "+ humedad(), presion(), nubosidad()", "+ velocidadViento(), direccionViento()", "+ visibilidad(), descripcion()", "+ fechaMedicion(): LocalDateTime", "+ indiceUv()  «default, v2»", "+ probabilidadLluvia() «default»"]},
+        {"id": "paginaClima", "tipo": "clase", "x": 330, "y": 330, "w": 200, "h": 115, "nombre": "PaginaClima", "este": "«record» Serializable",
+         "campos": ["contenido: List<ClimaDto>", "pagina: int", "tamano: int", "totalElementos: long"]},
+        {"id": "climaDto", "tipo": "clase", "x": 620, "y": 330, "w": 200, "h": 170, "nombre": "ClimaDto", "este": "«record» Serializable",
+         "campos": ["id, ciudadId: Long", "ciudad, pais: String", "temperatura…: Double", "humedad: Integer", "descripcion: String", "fechaMedicion: LocalDateTime"],
+         "metodos": ["+ desde(c: Clima) «static»"]},
+        {"id": "requestV1", "tipo": "clase", "x": 30, "y": 580, "w": 125, "h": 50, "nombre": "ClimaRequestV1", "este": "«record» v1"},
+        {"id": "requestV2", "tipo": "clase", "x": 165, "y": 580, "w": 125, "h": 50, "nombre": "ClimaRequestV2", "este": "«record» v2"},
+        {"id": "climaEntidad", "tipo": "clase", "x": 430, "y": 580, "w": 250, "h": 310, "nombre": "Clima", "este": "«@Entity» tabla climas",
+         "campos": ["- id: Long", "- ciudad: Ciudad", "- temperatura: Double", "- sensacionTermica: Double", "- temperaturaMin: Double", "- temperaturaMax: Double", "- humedad: Integer", "- presion: Double", "- velocidadViento: Double", "- direccionViento: Integer", "- nubosidad: Integer", "- visibilidad: Double", "- indiceUv: Double", "- probabilidadLluvia: Integer", "- descripcion: String", "- fechaMedicion: LocalDateTime", "- fechaRegistro: LocalDateTime"]},
+        {"id": "ciudadEntidad", "tipo": "clase", "x": 900, "y": 580, "w": 250, "h": 190, "nombre": "Ciudad", "este": "«@Entity» tabla ciudades",
+         "campos": ["- id: Long", "- nombre: String", "- pais: String", "- codigoPais: String", "- latitud: Double", "- longitud: Double", "- nombreNormalizado: String", "- paisNormalizado: String", "- fechaCreacion: LocalDateTime"]}
+      ],
+      "aristas": [
+        {"de": "servicioClase", "a": "excRegla", "pts": [[380,65],[300,65]], "estilo": "punteada", "texto": "«throws»", "tx": 340, "ty": 56},
+        {"de": "servicioClase", "a": "excConflicto", "pts": [[380,135],[300,135]], "estilo": "punteada"},
+        {"de": "servicioClase", "a": "excNoEncontrado", "pts": [[380,205],[300,205]], "estilo": "punteada"},
+        {"de": "servicioClase", "a": "ciudadRepoClase", "pts": [[820,85],[885,85]]},
+        {"de": "servicioClase", "a": "climaRepoClase", "pts": [[820,215],[885,215]]},
+        {"de": "servicioClase", "a": "datosClima", "pts": [[400,270],[400,300],[160,300],[160,330]], "estilo": "punteada", "texto": "usa", "tx": 280, "ty": 292},
+        {"de": "servicioClase", "a": "paginaClima", "pts": [[430,270],[430,330]], "estilo": "punteada", "texto": "«crea»", "tx": 442, "ty": 306, "anclaje": "start"},
+        {"de": "servicioClase", "a": "climaDto", "pts": [[720,270],[720,330]], "estilo": "punteada", "texto": "«crea»", "tx": 732, "ty": 306, "anclaje": "start"},
+        {"de": "paginaClima", "a": "climaDto", "pts": [[530,382],[620,382]], "estilo": "composicion", "texto": "contenido *", "tx": 575, "ty": 372},
+        {"de": "requestV1", "a": "datosClima", "pts": [[92,580],[92,535]], "estilo": "implementa"},
+        {"de": "requestV2", "a": "datosClima", "pts": [[227,580],[227,535]], "estilo": "implementa"},
+        {"de": "climaDto", "a": "climaEntidad", "pts": [[650,500],[650,580]], "estilo": "punteada", "texto": "desde(Clima)", "tx": 662, "ty": 545, "anclaje": "start"},
+        {"de": "climaEntidad", "a": "ciudadEntidad", "pts": [[680,660],[900,660]], "texto": "@ManyToOne   * → 1", "tx": 790, "ty": 650}
+      ]
+    }
+  ]
+}
+</script>
+
+<script>
+const MODELO = JSON.parse(document.getElementById("modelo").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const COLOR_ZOOM = ["var(--nivel1)", "var(--nivel2)", "var(--nivel3)"];
+const RELLENO = { persona: "var(--persona)", app: "var(--app)", comp: "var(--comp)", datos: "var(--datos)", obs: "var(--obs)",
+                  externo: "var(--externo)", externoApp: "var(--externo)", externoDatos: "var(--externo)" };
+
+// ---------- Detalle de cada elemento ----------
+const D = {
+  usuario: ["Persona", ["Abre el frontend en <code>http://localhost:3000</code>.", "Consulta el clima por <b>país y ciudad</b> y registra mediciones nuevas."]],
+  clienteApi: ["Persona · Postman / Swagger", ["Usa la colección <code>pruebas/Clima-API.postman_collection.json</code> o Swagger UI.", "Entra por <code>/api/v1</code> o <code>/api/v2</code> y navega con los links HATEOAS."]],
+  operador: ["Persona", ["Revisa el dashboard de Grafana (<code>:3001</code>), las alertas de Prometheus y las trazas de Zipkin."]],
+  sistema: ["Sistema de software", ["GET del clima por país y ciudad (paginado) y POST para registrar mediciones.", "Versionamiento por URI (<code>/api/v1</code>, <code>/api/v2</code>), HATEOAS (HAL) y errores RFC 7807.", "Se levanta con <code>docker compose up -d --build</code>."]],
+  frontend: ["React 18 + Vite, servido por Nginx · :3000", ["Nginx reenvía <code>/api</code> a la API: mismo origen, sin CORS.", "Los links HATEOAS llegan con el host del proxy (<code>X-Forwarded-*</code>).", "Permite cambiar entre <code>/api/v1</code> y <code>/api/v2</code>."]],
+  api: ["Spring Boot 3.5 · Java 17 · :8080", ["Imagen multi-etapa (Maven → JRE).", "Swagger UI en <code>/swagger-ui.html</code> con grupos v1 y v2.", "Expone <code>/actuator/health</code> y <code>/actuator/prometheus</code>."]],
+  loki: ["grafana/loki:3.0 · :3100", ["Recibe los logs de la API (Loki4j) en JSON.", "Cada línea incluye el <code>traceId</code> para cruzarla con Zipkin.", "Ejemplo: «CACHE MISS -> consultando PostgreSQL» solo aparece en la primera consulta."]],
+  grafana: ["grafana/grafana:11.1 · :3001 · admin/admin", ["Fuentes de datos y dashboard aprovisionados en <code>observability/grafana</code>.", "Paneles de estado, tráfico (RED), latencia, caché Redis, JVM, negocio y logs."]],
+  zipkin: ["openzipkin/zipkin:3 · :9411", ["Recibe spans de Micrometer Tracing (Brave).", "Muestreo del 100 % (<code>management.tracing.sampling.probability=1.0</code>)."]],
+  prometheus: ["prom/prometheus:v2.53 · :9090", ["Lee la API, redis-exporter y postgres-exporter.", "Alertas en <code>observability/prometheus/alertas.yml</code>: API caída, 5xx, p95 > 500 ms, Redis caído."]],
+  postgres: ["postgres:16-alpine", ["Tablas <code>ciudades</code> y <code>climas</code> (Ciudad 1 — N Clima).", "Única por nombre y país normalizados; única por ciudad y fecha de medición."]],
+  redis: ["redis:7-alpine", ["Cachés <code>clima-ciudad</code> (5 min) y <code>clima-id</code> (30 min).", "Política <code>allkeys-lru</code> con 128 MB.", "Si Redis falla, la API sigue respondiendo desde PostgreSQL."]],
+  pgExporter: ["postgres-exporter:v0.15 · :9187", ["Publica el estado de PostgreSQL (conexiones, transacciones) para Prometheus."]],
+  redisExporter: ["redis_exporter:v1.62 · :9121", ["Publica memoria, claves, comandos y aciertos de Redis para Prometheus."]],
+  raiz: ["GET /api/v1 · GET /api/v2", ["Raíz navegable: links a clima, ciudades, documentación y la otra versión."]],
+  climaV1: ["/api/v1/clima", ["<code>GET ?pais=&ciudad=&page=&size=</code>: historial paginado.", "<code>GET /{id}</code> y <code>POST</code> (201 + <code>Location</code>).", "Representación plana; recibe <code>ClimaRequestV1</code>."]],
+  climaV2: ["/api/v2/clima", ["Mismos endpoints que v1.", "Representación anidada: ciudad con coordenadas, °C y °F, viento cardinal, índice UV.", "En el POST, <code>codigoPais</code> y coordenadas son obligatorios."]],
+  ciudadV1: ["/api/v1/ciudades", ["Catálogo paginado y filtrable por país.", "<code>GET /{id}</code> para una ciudad."]],
+  errores: ["@RestControllerAdvice", ["Convierte las excepciones en <code>ProblemDetail</code> (RFC 7807).", "400 validación, 404 no encontrado, 409 conflicto, 422 regla de negocio, 500 error interno."]],
+  asmV1: ["RepresentationModelAssembler", ["Links: <code>self</code>, <code>ciudad</code>, <code>historial-ciudad</code>, <code>registrar-clima</code>, <code>version-v2</code>."]],
+  asmV2: ["RepresentationModelAssembler", ["Mismos links que v1, con <code>version-v1</code> para volver."]],
+  asmCiudad: ["RepresentationModelAssembler", ["Links de la ciudad y de su historial de clima."]],
+  cacheConfig: ["CachingConfigurer", ["Configura el <code>RedisCacheManager</code> con TTL por caché.", "<code>CacheErrorHandler</code>: si Redis falla, se registra y se sigue sin caché."]],
+  servicio: ["@Service", ["Lógica de negocio compartida por v1 y v2.", "Cachea las consultas y limpia la caché en cada POST.", "Cuenta los registros en <code>clima_registros_creados_total</code>."]],
+  actuator: ["Spring Boot Actuator + Micrometer", ["Métricas para Prometheus con histogramas de latencia.", "Trazas con Brave hacia Zipkin y logs con Loki4j."]],
+  ciudadRepo: ["JpaRepository<Ciudad, Long>", ["Busca por nombre y país normalizados (sin tildes ni mayúsculas)."]],
+  climaRepo: ["JpaRepository<Clima, Long>", ["Consultas paginadas por ciudad, ordenadas por fecha de medición."]],
+  observabilidad: ["Contenedores externos", ["Prometheus, Loki y Zipkin (ver el nivel 2)."]],
+  excRegla: ["RuntimeException", ["Se lanza si <code>temperaturaMin</code> es mayor que <code>temperaturaMax</code>. Responde 422."]],
+  excConflicto: ["RuntimeException", ["Se lanza si ya existe una medición de la ciudad en la misma fecha. Responde 409."]],
+  excNoEncontrado: ["RuntimeException", ["Se lanza si la ciudad o el registro no existen. Responde 404."]],
+  servicioClase: ["com.udea.clima.service", ["<code>buscarPorCiudad</code> y <code>obtenerPorId</code> se guardan en Redis.", "<code>crear</code> valida reglas, crea la ciudad si no existe, guarda, cuenta la métrica y limpia la caché."]],
+  ciudadRepoClase: ["Spring Data JPA", ["Consultas derivadas del nombre del método."]],
+  climaRepoClase: ["Spring Data JPA", ["<code>findWithCiudadById</code> trae la ciudad en la misma consulta."]],
+  datosClima: ["com.udea.clima.dto", ["Contrato común de entrada: el servicio no depende de la versión de la API.", "<code>indiceUv</code> y <code>probabilidadLluvia</code> tienen implementación por defecto (solo v2 los envía)."]],
+  paginaClima: ["record Serializable", ["Lo que se guarda en Redis para una página de resultados."]],
+  climaDto: ["record Serializable", ["Modelo interno común; v1 y v2 lo transforman en su propia representación."]],
+  requestV1: ["record", ["Cuerpo del POST en v1. Implementa <code>DatosClima</code>."]],
+  requestV2: ["record", ["Cuerpo del POST en v2: agrega índice UV y probabilidad de lluvia. Implementa <code>DatosClima</code>."]],
+  climaEntidad: ["@Entity · tabla climas", ["Una medición del clima de una ciudad.", "Única por <code>(ciudad_id, fecha_medicion)</code>."]],
+  ciudadEntidad: ["@Entity · tabla ciudades", ["Única por nombre y país normalizados."]],
+};
+
+// ---------- Dibujo ----------
+const svg = document.getElementById("svg");
+const mundo = document.getElementById("mundo");
+function el(tag, attrs, padre) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (padre) padre.appendChild(e);
+  return e;
+}
+function texto(padre, x, y, contenido, clase, extra) {
+  const t = el("text", { x, y, class: clase, ...(extra || {}) }, padre);
+  t.textContent = contenido;
+  return t;
+}
+
+const grupos = [];
+MODELO.niveles.forEach((nv, i) => {
+  const g = el("g", { class: "nivel oculto", transform: `translate(${nv.ox},${nv.oy})`, "data-nivel": i }, mundo);
+  grupos.push(g);
+  el("rect", { class: "marco", x: 0, y: 0, width: nv.w, height: nv.h, rx: 18 }, g);
+  texto(g, 24, nv.h + 44, nv.titulo, "titulo-nivel");
+  texto(g, 24, nv.h + 70, nv.subtitulo, "subtitulo-nivel");
+  if (nv.limite) {
+    const l = nv.limite;
+    el("rect", { class: "limite", x: l.x, y: l.y, width: l.w, height: l.h, rx: 12, stroke: COLOR_ZOOM[i - 1] }, g);
+    if (l.texto) texto(g, l.tx, l.ty, l.texto, "limite-texto", { "text-anchor": l.anclaje || "start" });
+  }
+  const capaAristas = el("g", {}, g), capaNodos = el("g", {}, g), capaEtiquetas = el("g", {}, g);
+  nv.aristas.forEach(a => dibujarArista(a, capaAristas, capaEtiquetas));
+  nv.nodos.forEach(n => dibujarNodo(n, nv, i, capaNodos));
+});
+
+// Flechas "Acercar" entre niveles (solo en la vista general)
+const flechas = [];
+for (let i = 0; i < MODELO.niveles.length - 1; i++) {
+  const a = MODELO.niveles[i], b = MODELO.niveles[i + 1];
+  const x1 = a.ox + a.w - 40, y1 = a.oy + a.h - 20;
+  const x2 = b.ox + b.limite.x + 30, y2 = b.oy + b.limite.y - 10;
+  const g = el("g", { class: "zoom-flecha nivel oculto" }, mundo);
+  el("path", { d: `M${x1},${y1} L${x2},${y2}`, stroke: COLOR_ZOOM[i], "marker-end": `url(#m-zoom${i + 1})` }, g);
+  const nombre = a.nodos.find(n => n.id === a.zoom).nombre;
+  // A la izquierda de la flecha, en el espacio libre entre los dos marcos.
+  texto(g, (x1 + x2) / 2 - 24, (y1 + y2) / 2 + 14, "Acercar: " + nombre, "", { fill: COLOR_ZOOM[i], "text-anchor": "end" });
+  flechas.push(g);
+}
+
+function dibujarArista(a, capa, capaEtiquetas) {
+  const g = el("g", { class: "arista" + (a.estilo && a.estilo !== "implementa" && a.estilo !== "composicion" ? " punteada" : "") + (a.estilo === "implementa" ? " punteada" : "") }, capa);
+  const d = a.pts.map((p, k) => (k ? "L" : "M") + p[0] + "," + p[1]).join(" ");
+  const attrs = { d };
+  if (a.estilo === "implementa") attrs["marker-end"] = "url(#m-hereda)";
+  else if (a.estilo === "composicion") { attrs["marker-start"] = "url(#m-rombo)"; attrs["marker-end"] = "url(#m-flecha)"; }
+  else attrs["marker-end"] = "url(#m-flecha)";
+  el("path", attrs, g);
+  if (a.texto) texto(capaEtiquetas, a.tx, a.ty, a.texto, "etiqueta", { "text-anchor": a.anclaje || "middle" });
+}
+
+function dibujarNodo(n, nv, i, capa) {
+  const esZoom = nv.zoom === n.id;
+  const g = el("g", { class: "nodo" + (esZoom ? " zoomable" : ""), tabindex: 0, role: "button",
+                      "aria-label": n.nombre + (esZoom ? ", se puede acercar" : ""), "data-id": n.id, "data-nivel": i }, capa);
+  if (n.tipo === "clase") dibujarClase(n, g);
+  else dibujarCaja(n, g);
+  if (esZoom) el("rect", { class: "resalte", x: n.x - 8, y: n.y - 8, width: n.w + 16, height: n.h + 16, rx: 14, stroke: COLOR_ZOOM[i] }, g);
+  const accion = () => esZoom ? acercar() : seleccionar(n, i);
+  g.addEventListener("click", accion);
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); accion(); } });
+}
+
+function dibujarCaja(n, g) {
+  const relleno = RELLENO[n.tipo], claro = n.tipo === "comp";
+  const colorTexto = claro ? "var(--compTexto)" : "#fff";
+  if (n.tipo === "datos" || n.tipo === "externoDatos") {
+    const ry = 10;
+    el("path", { class: "caja", fill: relleno, stroke: relleno,
+      d: `M${n.x},${n.y + ry} a${n.w / 2},${ry} 0 0 1 ${n.w},0 v${n.h - 2 * ry} a${n.w / 2},${ry} 0 0 1 -${n.w},0 z` }, g);
+    el("path", { d: `M${n.x},${n.y + ry} a${n.w / 2},${ry} 0 0 0 ${n.w},0`, fill: "none", stroke: "rgba(255,255,255,.55)", "stroke-width": 1.5 }, g);
+  } else {
+    el("rect", { class: "caja", x: n.x, y: n.y, width: n.w, height: n.h, rx: n.tipo === "persona" ? 22 : 10,
+                 fill: relleno, stroke: claro ? "#5a96d0" : relleno }, g);
+  }
+  if (n.tipo === "persona") el("circle", { class: "caja", cx: n.x + n.w / 2, cy: n.y - 4, r: 20, fill: relleno, stroke: "var(--marco)", "stroke-width": 3 }, g);
+  const lineas = [[n.nombre, "t-nombre"], ["[" + n.tecno + "]", "t-tecno"], ...n.desc.map(dl => [dl, dl.startsWith("⊕") ? "t-pista" : "t-desc"])];
+  const alto = lineas.length * 16, y0 = n.y + n.h / 2 - alto / 2 + 12 + (n.tipo === "persona" ? 6 : 0);
+  lineas.forEach(([t, c], k) => texto(g, n.x + n.w / 2, y0 + k * 16, t, c, { "text-anchor": "middle", fill: colorTexto }));
+}
+
+function dibujarClase(n, g) {
+  el("rect", { class: "caja", x: n.x, y: n.y, width: n.w, height: n.h, rx: 4, fill: "var(--claseFondo)", stroke: "var(--claseBorde)" }, g);
+  texto(g, n.x + n.w / 2, n.y + 19, n.nombre, "c-nombre", { "text-anchor": "middle" });
+  texto(g, n.x + n.w / 2, n.y + 35, n.este, "c-este", { "text-anchor": "middle" });
+  let y = n.y + 42;
+  for (const seccion of [n.campos, n.metodos]) {
+    if (!seccion || !seccion.length) continue;
+    el("line", { x1: n.x, y1: y, x2: n.x + n.w, y2: y, stroke: "var(--claseBorde)", "stroke-width": 1 }, g);
+    y += 4;
+    for (const linea of seccion) {
+      y += 15;
+      const nota = linea.startsWith("~");
+      texto(g, n.x + 8, y - 3, nota ? linea.slice(1) : linea, nota ? "c-nota" : "c-linea");
+    }
+    y += 4;
+  }
+}
+
+// ---------- Cámara ----------
+let nivel = 0, maxNivel = 0, general = false, ocupado = false;
+const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let vista = [0, 0, 1200, 700];
+function poner(v) { vista = v; svg.setAttribute("viewBox", v.join(" ")); }
+function animar(hasta, ms) {
+  return new Promise(fin => {
+    if (reducir) { poner(hasta); return fin(); }
+    const desde = vista.slice(), t0 = performance.now();
+    const cuadro = ahora => {
+      const t = Math.min(1, (ahora - t0) / ms), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      poner(desde.map((v, k) => v + (hasta[k] - v) * e));
+      t < 1 ? requestAnimationFrame(cuadro) : fin();
+    };
+    requestAnimationFrame(cuadro);
+  });
+}
+const marcoNivel = i => { const n = MODELO.niveles[i]; return [n.ox - 30, n.oy - 30, n.w + 60, n.h + 120]; };
+function rectGlobal(i, r, m) { const n = MODELO.niveles[i]; return [n.ox + r.x - m, n.oy + r.y - m, r.w + 2 * m, r.h + 2 * m]; }
+function vistaGeneral() {
+  const ult = MODELO.niveles[maxNivel];
+  return [-60, -60, ult.ox + ult.w + 120, ult.oy + ult.h + 160];
+}
+function mostrar() {
+  grupos.forEach((g, k) => g.classList.toggle("oculto", general ? k > maxNivel : k !== nivel));
+  flechas.forEach((f, k) => f.classList.toggle("oculto", !general || k + 1 > maxNivel));
+}
+
+async function acercar() {
+  if (ocupado || nivel >= MODELO.niveles.length - 1) return;
+  ocupado = true;
+  if (general) { general = false; mostrar(); await animar(marcoNivel(nivel), 450); }
+  const actual = MODELO.niveles[nivel], nodo = actual.nodos.find(n => n.id === actual.zoom);
+  await animar(rectGlobal(nivel, nodo, 20), 550);
+  nivel++; maxNivel = Math.max(maxNivel, nivel);
+  const sig = MODELO.niveles[nivel];
+  poner(rectGlobal(nivel, sig.limite, 20));
+  mostrar();
+  await animar(marcoNivel(nivel), 650);
+  ocupado = false; actualizar(); detalleNivel();
+}
+async function alejar() {
+  if (ocupado) return;
+  if (general) { general = false; mostrar(); await animar(marcoNivel(nivel), 500); actualizar(); return; }
+  if (nivel === 0) return;
+  ocupado = true;
+  await animar(rectGlobal(nivel, MODELO.niveles[nivel].limite, 20), 550);
+  nivel--;
+  const ant = MODELO.niveles[nivel];
+  poner(rectGlobal(nivel, ant.nodos.find(n => n.id === ant.zoom), 20));
+  mostrar();
+  await animar(marcoNivel(nivel), 650);
+  ocupado = false; actualizar(); detalleNivel();
+}
+async function irA(i) {
+  if (ocupado || i === nivel && !general) return;
+  if (i > nivel && !general) { while (nivel < i) await acercar(); return; }
+  if (i < nivel && !general) { while (nivel > i) await alejar(); return; }
+  general = false; nivel = i; mostrar(); await animar(marcoNivel(i), 600); actualizar(); detalleNivel();
+}
+async function verTodo() {
+  if (ocupado) return;
+  maxNivel = MODELO.niveles.length - 1; general = true; mostrar();
+  await animar(vistaGeneral(), 700); actualizar();
+  document.getElementById("detalle").innerHTML = `<h2>Los 4 niveles del modelo C4</h2>
+    <p class="sub">Cada nivel acerca la cámara a un elemento del anterior: el <b style="color:var(--nivel1)">sistema</b> se abre en contenedores,
+    la <b style="color:var(--nivel2)">API</b> en componentes y el <b style="color:var(--nivel3)">servicio</b> en clases. Haga clic en un nivel en la barra de arriba para entrar.</p>`;
+}
+
+// ---------- Panel y navegación ----------
+function seleccionar(n, i) {
+  if (general) { irA(i); return; }
+  document.querySelectorAll(".nodo.sel").forEach(x => x.classList.remove("sel"));
+  document.querySelector(`.nodo[data-id="${n.id}"][data-nivel="${i}"]`).classList.add("sel");
+  const [tec, items] = D[n.id] || ["", []];
+  document.getElementById("detalle").innerHTML = `<h2>${n.nombre}</h2><span class="tec">${tec}</span>
+    <ul>${items.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+function detalleNivel() {
+  const nv = MODELO.niveles[nivel];
+  const z = nv.zoom ? nv.nodos.find(n => n.id === nv.zoom) : null;
+  document.getElementById("detalle").innerHTML = `<h2>${nv.titulo}</h2><p class="sub">${nv.subtitulo}.</p>
+    ${z ? `<p class="sub">Siguiente paso: haga clic en <b style="color:${COLOR_ZOOM[nivel]}">${z.nombre}</b> (borde de color) para acercarse.</p>` : `<p class="sub">Es el nivel más detallado. Use «Alejar» o la barra de arriba para volver.</p>`}
+    <div class="leyenda"><span><i style="background:var(--persona)"></i>Persona</span><span><i style="background:var(--app)"></i>Contenedor</span>
+    <span><i style="background:var(--comp)"></i>Componente</span><span><i style="background:var(--datos)"></i>Datos</span>
+    <span><i style="background:var(--obs)"></i>Observabilidad</span><span><i style="background:var(--externo)"></i>Externo al nivel</span></div>`;
+}
+function actualizar() {
+  const nav = document.getElementById("migas"); nav.innerHTML = "";
+  MODELO.niveles.forEach((nv, k) => {
+    if (k > maxNivel) return;
+    if (k) nav.appendChild(Object.assign(document.createElement("span"), { className: "sep", textContent: "›" }));
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="punto" style="background:${k ? COLOR_ZOOM[k - 1] : "var(--app)"}"></span>${nv.titulo}`;
+    if (k === nivel && !general) b.setAttribute("aria-current", "step"); else b.onclick = () => irA(k);
+    nav.appendChild(b);
+  });
+  document.getElementById("btnAcercar").disabled = nivel >= MODELO.niveles.length - 1 && !general;
+  document.getElementById("btnAlejar").disabled = nivel === 0 && !general;
+}
+document.getElementById("btnAcercar").onclick = acercar;
+document.getElementById("btnAlejar").onclick = alejar;
+document.getElementById("btnGeneral").onclick = verTodo;
+
+poner(marcoNivel(0)); mostrar(); actualizar(); detalleNivel();
+</script>
+</body>
+</html>

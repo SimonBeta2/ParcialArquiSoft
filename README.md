@@ -35,6 +35,7 @@ La primera vez la API carga datos de ejemplo: 6 ciudades (Medellín, Bogotá, Ca
 | Servicio | URL | Credenciales |
 |---|---|---|
 | Frontend React | http://localhost:3000 | — |
+| Diagrama C4 interactivo | http://localhost:3000/arquitectura.html | — |
 | API REST | http://localhost:8080/api/v1 · http://localhost:8080/api/v2 | — |
 | Swagger UI | http://localhost:8080/swagger-ui.html | — |
 | Grafana (dashboard "Clima API - Observabilidad") | http://localhost:3001 | admin / admin |
@@ -155,6 +156,13 @@ Si ya existe una medición de esa ciudad en la misma `fechaMedicion`, responde *
 ---
 
 ## 3. Arquitectura
+
+> **Diagrama C4 interactivo (4 niveles con zoom):** con el sistema levantado, abrir
+> <http://localhost:3000/arquitectura.html> (o el archivo [`frontend/public/arquitectura.html`](frontend/public/arquitectura.html)
+> directamente en el navegador). Se empieza en el **Contexto**; al hacer clic en el elemento resaltado se acerca a
+> **Contenedores** (verde), luego a **Componentes** de la API (amarillo) y por último al **Código** de `ClimaService`
+> (rojo). «Ver los 4 niveles» muestra todo junto. `python pruebas/verificar-diagrama.py` comprueba que ninguna caja
+> se solape y que ninguna línea se cruce con otra.
 
 ### 3.1 C4 — Nivel 1: Contexto
 

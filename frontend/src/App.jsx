@@ -149,6 +149,7 @@ export default function App() {
             <button key={v} className={version === v ? 'activo' : ''} onClick={() => setVersion(v)}>/api/{v}</button>
           ))}
           <a href="/swagger-ui.html" target="_blank" rel="noreferrer">Swagger ↗</a>
+          <a href="/arquitectura.html" target="_blank" rel="noreferrer">Arquitectura C4 ↗</a>
         </div>
       </header>
 
