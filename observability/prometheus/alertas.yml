@@ -1,0 +1,35 @@
+groups:
+  - name: clima-api
+    rules:
+      - alert: ClimaApiCaida
+        expr: up{job="clima-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "La API de clima no responde"
+          description: "Prometheus no puede leer métricas de clima-api hace más de 30s."
+
+      - alert: ErroresServidorAltos
+        expr: sum(rate(http_server_requests_seconds_count{job="clima-api", status=~"5.."}[1m])) > 0.1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Muchas respuestas 5xx en clima-api"
+
+      - alert: LatenciaAltaP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="clima-api", uri=~"/api.*"}[5m]))) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "La latencia p95 del API supera 500 ms"
+
+      - alert: RedisCaido
+        expr: redis_up == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis no está disponible (el API sigue funcionando sin cache)"

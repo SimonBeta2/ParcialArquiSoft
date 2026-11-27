@@ -1,0 +1,58 @@
+HTTP/1.1 201 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Location: http://localhost:8080/api/v2/clima/79
+Content-Type: application/hal+json
+Transfer-Encoding: chunked
+Date: Fri, 27 Nov 2026 15:19:04 GMT
+
+{
+  "id" : 79,
+  "ciudad" : {
+    "id" : 9,
+    "nombre" : "Santa Marta",
+    "pais" : "Colombia",
+    "codigoPais" : "CO",
+    "latitud" : 11.2408,
+    "longitud" : -74.199
+  },
+  "temperatura" : {
+    "celsius" : 31.2,
+    "fahrenheit" : 88.2,
+    "sensacionTermica" : null,
+    "minima" : 26.0,
+    "maxima" : 33.0
+  },
+  "viento" : {
+    "velocidadKmh" : 15.0,
+    "direccionGrados" : 45,
+    "direccionCardinal" : "NE"
+  },
+  "humedad" : 72,
+  "presion" : 1009.0,
+  "nubosidad" : null,
+  "visibilidad" : null,
+  "indiceUv" : {
+    "valor" : 11.3,
+    "nivel" : "Extremo"
+  },
+  "probabilidadLluvia" : 5,
+  "descripcion" : "Soleado",
+  "fechaMedicion" : "2026-11-27T10:19:04",
+  "fechaRegistro" : "2026-11-27T10:19:04.298709058",
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8080/api/v2/clima/79"
+    },
+    "ciudad" : {
+      "href" : "http://localhost:8080/api/v1/ciudades/9"
+    },
+    "historial-ciudad" : {
+      "href" : "http://localhost:8080/api/v2/clima?pais=Colombia&ciudad=Santa%20Marta&page=0&size=5"
+    },
+    "registrar-clima" : {
+      "href" : "http://localhost:8080/api/v2/clima"
+    }
+  }
+}

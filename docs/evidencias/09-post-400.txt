@@ -1,0 +1,23 @@
+HTTP/1.1 400 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Fri, 27 Nov 2026 15:19:04 GMT
+Connection: close
+
+{
+  "type" : "https://clima-api.udea.edu.co/errores/validacion",
+  "title" : "Datos inválidos",
+  "status" : 400,
+  "detail" : "La petición tiene campos inválidos",
+  "instance" : "/api/v1/clima",
+  "timestamp" : "2026-11-27T10:19:04.41298785-05:00",
+  "errores" : {
+    "descripcion" : "no debe estar vacío",
+    "pais" : "no debe estar vacío",
+    "temperatura" : "debe ser menor que o igual a 60",
+    "humedad" : "debe ser menor que o igual a 100"
+  }
+}

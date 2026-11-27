@@ -1,0 +1,146 @@
+name: clima
+
+services:
+  # ---------------- Datos ----------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: clima-postgres
+    environment:
+      POSTGRES_DB: climadb
+      POSTGRES_USER: clima
+      POSTGRES_PASSWORD: clima
+      TZ: America/Bogota
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clima -d climadb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    container_name: clima-redis
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+
+  # ---------------- Aplicación ----------------
+  api:
+    build: ./backend
+    image: clima-api:1.0.0
+    container_name: clima-api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/climadb
+      DB_USER: clima
+      DB_PASSWORD: clima
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100/loki/api/v1/push
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      loki:
+        condition: service_started
+      zipkin:
+        condition: service_started
+    networks: [backend, observabilidad]
+
+  frontend:
+    build: ./frontend
+    image: clima-frontend:1.0.0
+    container_name: clima-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    networks: [backend]
+
+  # ---------------- Observabilidad ----------------
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: clima-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/alertas.yml:/etc/prometheus/alertas.yml:ro
+    ports:
+      - "9090:9090"
+    networks: [observabilidad]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: clima-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/clima-api.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+      - loki
+    networks: [observabilidad]
+
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: clima-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    networks: [observabilidad]
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: clima-zipkin
+    ports:
+      - "9411:9411"
+    networks: [observabilidad]
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    container_name: clima-redis-exporter
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      - redis
+    networks: [backend, observabilidad]
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: clima-postgres-exporter
+    environment:
+      DATA_SOURCE_NAME: postgresql://clima:clima@postgres:5432/climadb?sslmode=disable
+    depends_on:
+      - postgres
+    networks: [backend, observabilidad]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+  observabilidad:

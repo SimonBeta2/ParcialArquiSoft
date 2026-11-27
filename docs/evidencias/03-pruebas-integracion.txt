@@ -1,0 +1,34 @@
+== Puntos de entrada HATEOAS ==
+  [OK]   GET /api/v1 (raíz navegable) -> HTTP 200
+  [OK]   GET /api/v2 (raíz navegable) -> HTTP 200
+== GET clima por país y ciudad ==
+  [OK]   v1 Medellín, Colombia (sin tilde) -> HTTP 200
+  [OK]   v1 paginación page=1 size=3 -> HTTP 200
+  [OK]   v2 Lima, Perú -> HTTP 200
+  [OK]   v1 por id -> HTTP 200
+  [OK]   v2 por id -> HTTP 200
+  [OK]   ciudad inexistente -> 404 -> HTTP 404
+  [OK]   id inexistente -> 404 -> HTTP 404
+  [OK]   falta parámetro ciudad -> 400 -> HTTP 400
+  [OK]   size fuera de rango -> 400 -> HTTP 400
+  [OK]   versión inexistente /api/v3 -> 404 -> HTTP 404
+== POST registrar clima ==
+  [OK]   v1 crear Pereira -> 201 -> HTTP 201
+  [OK]   v1 mismo registro -> 409 -> HTTP 409
+  [OK]   v2 crear Santiago -> 201 -> HTTP 201
+  [OK]   v2 sin coordenadas -> 400 -> HTTP 400
+  [OK]   datos inválidos -> 400 -> HTTP 400
+  [OK]   min > max -> 422 -> HTTP 422
+  [OK]   Content-Type incorrecto -> 415 -> HTTP 415
+  [OK]   método no permitido DELETE -> 405 -> HTTP 405
+  [OK]   consultar ciudad recién creada -> HTTP 200
+== Cache Redis (misma consulta 2 veces) ==
+  intento 1: 0.021129s
+  intento 2: 0.010093s
+== Observabilidad ==
+  [OK]   actuator health -> HTTP 200
+  [OK]   métricas Prometheus -> HTTP 200
+  [OK]   OpenAPI v1 -> HTTP 200
+  [OK]   OpenAPI v2 -> HTTP 200
+
+Resultado: 25 OK, 0 fallidas

@@ -1,0 +1,24 @@
+{
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8080/api/v1"
+    },
+    "clima" : {
+      "href" : "http://localhost:8080/api/v1/clima{?pais,ciudad,page,size}",
+      "templated" : true
+    },
+    "registrar-clima" : {
+      "href" : "http://localhost:8080/api/v1/clima"
+    },
+    "ciudades" : {
+      "href" : "http://localhost:8080/api/v1/ciudades{?pais,page,size}",
+      "templated" : true
+    },
+    "version-v2" : {
+      "href" : "http://localhost:8080/api/v2"
+    },
+    "documentacion" : {
+      "href" : "http://localhost:8080/swagger-ui.html"
+    }
+  }
+}

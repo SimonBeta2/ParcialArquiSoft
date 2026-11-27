@@ -1,0 +1,924 @@
+{
+  "info": {
+    "name": "Clima API - Equipo 1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pruebas del API RESTful de clima (HATEOAS, URI versioning, paginación, cache Redis)."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('fechaMedicion')) {",
+          "  const d = new Date(Date.now() - 5 * 3600 * 1000);",
+          "  pm.collectionVariables.set('fechaMedicion', d.toISOString().slice(0, 19));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "fechaMedicion",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Raíz HATEOAS",
+      "item": [
+        {
+          "name": "GET /api/v1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "v1 - Clima",
+      "item": [
+        {
+          "name": "Consultar Medellín",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima?pais=Colombia&ciudad=Medellín&page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "Colombia"
+                },
+                {
+                  "key": "ciudad",
+                  "value": "Medellín"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Tiene paginación\", () => pm.expect(pm.response.json().page).to.have.property(\"totalElements\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar sin tildes (medellin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima?pais=colombia&ciudad=medellin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "colombia"
+                },
+                {
+                  "key": "ciudad",
+                  "value": "medellin"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Tiene paginación\", () => pm.expect(pm.response.json().page).to.have.property(\"totalElements\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Página 2 de Bogotá",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima?pais=Colombia&ciudad=Bogotá&page=1&size=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "Colombia"
+                },
+                {
+                  "key": "ciudad",
+                  "value": "Bogotá"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Tiene paginación\", () => pm.expect(pm.response.json().page).to.have.property(\"totalElements\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Por id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima",
+                "1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar clima (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"Colombia\",\n  \"ciudad\": \"Manizales\",\n  \"codigoPais\": \"CO\",\n  \"latitud\": 5.0703,\n  \"longitud\": -75.5138,\n  \"temperatura\": 18.4,\n  \"sensacionTermica\": 18.0,\n  \"temperaturaMin\": 13,\n  \"temperaturaMax\": 22,\n  \"humedad\": 82,\n  \"presion\": 1011,\n  \"velocidadViento\": 7.5,\n  \"direccionViento\": 135,\n  \"nubosidad\": 75,\n  \"visibilidad\": 8,\n  \"descripcion\": \"Nublado\",\n  \"fechaMedicion\": \"{{fechaMedicion}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Header Location\", () => pm.response.to.have.header(\"Location\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar duplicado (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"Colombia\",\n  \"ciudad\": \"Manizales\",\n  \"codigoPais\": \"CO\",\n  \"latitud\": 5.0703,\n  \"longitud\": -75.5138,\n  \"temperatura\": 18.4,\n  \"sensacionTermica\": 18.0,\n  \"temperaturaMin\": 13,\n  \"temperaturaMax\": 22,\n  \"humedad\": 82,\n  \"presion\": 1011,\n  \"velocidadViento\": 7.5,\n  \"direccionViento\": 135,\n  \"nubosidad\": 75,\n  \"visibilidad\": 8,\n  \"descripcion\": \"Nublado\",\n  \"fechaMedicion\": \"{{fechaMedicion}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ciudad inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima?pais=Colombia&ciudad=Gotham",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "Colombia"
+                },
+                {
+                  "key": "ciudad",
+                  "value": "Gotham"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Falta parámetro (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima?pais=Colombia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "Colombia"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Datos inválidos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"\",\n  \"ciudad\": \"X\",\n  \"temperatura\": 200,\n  \"humedad\": 150\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Min > Max (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clima",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clima"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"Colombia\",\n  \"ciudad\": \"Cali\",\n  \"temperatura\": 25,\n  \"temperaturaMin\": 30,\n  \"temperaturaMax\": 20,\n  \"humedad\": 60,\n  \"descripcion\": \"Soleado\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "v2 - Clima",
+      "item": [
+        {
+          "name": "Consultar Lima (v2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/clima?pais=Perú&ciudad=Lima&size=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "clima"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "Perú"
+                },
+                {
+                  "key": "ciudad",
+                  "value": "Lima"
+                },
+                {
+                  "key": "size",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Tiene paginación\", () => pm.expect(pm.response.json().page).to.have.property(\"totalElements\"));\npm.test(\"Formato v2\", () => pm.expect(pm.response.json()._embedded.climas[0].temperatura).to.have.property(\"fahrenheit\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Por id (v2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/clima/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "clima",
+                "1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar clima v2 (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/clima",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "clima"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"México\",\n  \"ciudad\": \"Ciudad de México\",\n  \"codigoPais\": \"MX\",\n  \"latitud\": 19.4326,\n  \"longitud\": -99.1332,\n  \"temperatura\": 22.1,\n  \"humedad\": 45,\n  \"presion\": 1018,\n  \"velocidadViento\": 10,\n  \"direccionViento\": 315,\n  \"descripcion\": \"Soleado\",\n  \"indiceUv\": 9.2,\n  \"probabilidadLluvia\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Header Location\", () => pm.response.to.have.header(\"Location\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "v2 sin coordenadas (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/clima",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "clima"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"Chile\",\n  \"ciudad\": \"Valparaíso\",\n  \"temperatura\": 20,\n  \"humedad\": 60,\n  \"descripcion\": \"Nublado\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ciudades",
+      "item": [
+        {
+          "name": "Listar ciudades",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ciudades?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ciudades"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Tiene paginación\", () => pm.expect(pm.response.json().page).to.have.property(\"totalElements\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ciudades de Colombia",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ciudades?pais=Colombia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ciudades"
+              ],
+              "query": [
+                {
+                  "key": "pais",
+                  "value": "Colombia"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));\npm.test(\"Tiene paginación\", () => pm.expect(pm.response.json().page).to.have.property(\"totalElements\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ciudad por id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ciudades/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ciudades",
+                "1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene _links (HATEOAS)\", () => pm.expect(pm.response.json()._links).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Observabilidad",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Métricas Prometheus",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/prometheus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "prometheus"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

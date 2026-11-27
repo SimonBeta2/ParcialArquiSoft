@@ -1,0 +1,103 @@
+{
+  "_embedded" : {
+    "climas" : [ {
+      "id" : 1,
+      "ciudad" : "Medellín",
+      "pais" : "Colombia",
+      "temperatura" : 23.0,
+      "sensacionTermica" : 24.2,
+      "temperaturaMin" : 19.0,
+      "temperaturaMax" : 27.0,
+      "humedad" : 70,
+      "presion" : 1010.0,
+      "velocidadViento" : 8.0,
+      "direccionViento" : 0,
+      "nubosidad" : 20,
+      "visibilidad" : 10.0,
+      "descripcion" : "Parcialmente nublado",
+      "fechaMedicion" : "2026-11-27T10:00:00",
+      "fechaRegistro" : "2026-11-27T10:16:29.224054",
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8080/api/v1/clima/1"
+        },
+        "ciudad" : {
+          "href" : "http://localhost:8080/api/v1/ciudades/1"
+        },
+        "historial-ciudad" : {
+          "href" : "http://localhost:8080/api/v1/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=0&size=5"
+        },
+        "registrar-clima" : {
+          "href" : "http://localhost:8080/api/v1/clima"
+        },
+        "version-v2" : {
+          "href" : "http://localhost:8080/api/v2/clima/1"
+        }
+      }
+    }, {
+      "id" : 2,
+      "ciudad" : "Medellín",
+      "pais" : "Colombia",
+      "temperatura" : 24.4,
+      "sensacionTermica" : 25.599999999999998,
+      "temperaturaMin" : 20.4,
+      "temperaturaMax" : 28.4,
+      "humedad" : 73,
+      "presion" : 1011.0,
+      "velocidadViento" : 9.0,
+      "direccionViento" : 45,
+      "nubosidad" : 27,
+      "visibilidad" : 10.0,
+      "descripcion" : "Parcialmente nublado",
+      "fechaMedicion" : "2026-11-27T07:00:00",
+      "fechaRegistro" : "2026-11-27T10:16:29.497282",
+      "_links" : {
+        "self" : {
+          "href" : "http://localhost:8080/api/v1/clima/2"
+        },
+        "ciudad" : {
+          "href" : "http://localhost:8080/api/v1/ciudades/1"
+        },
+        "historial-ciudad" : {
+          "href" : "http://localhost:8080/api/v1/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=0&size=5"
+        },
+        "registrar-clima" : {
+          "href" : "http://localhost:8080/api/v1/clima"
+        },
+        "version-v2" : {
+          "href" : "http://localhost:8080/api/v2/clima/2"
+        }
+      }
+    } ]
+  },
+  "_links" : {
+    "first" : {
+      "href" : "http://localhost:8080/api/v1/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=0&size=2"
+    },
+    "self" : {
+      "href" : "http://localhost:8080/api/v1/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=0&size=2"
+    },
+    "next" : {
+      "href" : "http://localhost:8080/api/v1/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=1&size=2"
+    },
+    "last" : {
+      "href" : "http://localhost:8080/api/v1/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=5&size=2"
+    },
+    "registrar-clima" : {
+      "href" : "http://localhost:8080/api/v1/clima"
+    },
+    "ciudades" : {
+      "href" : "http://localhost:8080/api/v1/ciudades?page=0&size=10{&pais}",
+      "templated" : true
+    },
+    "version-v2" : {
+      "href" : "http://localhost:8080/api/v2/clima?pais=Colombia&ciudad=Medell%C3%ADn&page=0&size=2"
+    }
+  },
+  "page" : {
+    "size" : 2,
+    "totalElements" : 12,
+    "totalPages" : 6,
+    "number" : 0
+  }
+}

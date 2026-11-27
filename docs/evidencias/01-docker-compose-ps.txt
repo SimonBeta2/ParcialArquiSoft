@@ -1,0 +1,11 @@
+NAME                      IMAGE                                                   STATUS                        PORTS
+clima-api                 clima-api:1.0.0                                         Up About a minute (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+clima-frontend            clima-frontend:1.0.0                                    Up 2 minutes                  0.0.0.0:3000->80/tcp, [::]:3000->80/tcp
+clima-grafana             grafana/grafana:11.1.0                                  Up Less than a second         0.0.0.0:3001->3000/tcp, [::]:3001->3000/tcp
+clima-loki                grafana/loki:3.0.0                                      Up 2 minutes                  0.0.0.0:3100->3100/tcp, [::]:3100->3100/tcp
+clima-postgres            postgres:16-alpine                                      Up 2 minutes (healthy)        0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+clima-postgres-exporter   quay.io/prometheuscommunity/postgres-exporter:v0.15.0   Up 2 minutes                  9187/tcp
+clima-prometheus          prom/prometheus:v2.53.0                                 Up 2 minutes                  0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+clima-redis               redis:7-alpine                                          Up 2 minutes (healthy)        0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+clima-redis-exporter      oliver006/redis_exporter:v1.62.0                        Up 2 minutes                  9121/tcp
+clima-zipkin              openzipkin/zipkin:3                                     Up 2 minutes (healthy)        0.0.0.0:9411->9411/tcp, [::]:9411->9411/tcp
