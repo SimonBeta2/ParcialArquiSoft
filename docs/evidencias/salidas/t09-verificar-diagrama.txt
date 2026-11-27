@@ -1,0 +1,2 @@
+$ python pruebas/verificar-diagrama.py
+OK: 4 niveles, 48 elementos y 48 líneas sin solapes ni cruces.

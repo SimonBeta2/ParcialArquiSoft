@@ -25,8 +25,8 @@ API RESTful para **consultar** (GET) y **registrar** (POST) el clima de una ciud
 Requisitos: Docker Desktop (Compose v2). No hace falta tener Java ni Node instalados.
 
 ```bash
-git clone <url-del-repo>
-cd parcial-clima
+git clone https://github.com/SimonBeta2/ParcialArquiSoft.git
+cd ParcialArquiSoft
 docker compose up -d --build
 ```
 
@@ -35,7 +35,7 @@ La primera vez la API carga datos de ejemplo: 6 ciudades (Medellín, Bogotá, Ca
 | Servicio | URL | Credenciales |
 |---|---|---|
 | Frontend React | http://localhost:3000 | — |
-| Diagrama C4 interactivo | http://localhost:3000/arquitectura.html | — |
+| Diagrama C4 interactivo | http://localhost:3000/arquitectura.html · en línea: https://clima-arquitectura-c4.onrender.com/ | — |
 | API REST | http://localhost:8080/api/v1 · http://localhost:8080/api/v2 | — |
 | Swagger UI | http://localhost:8080/swagger-ui.html | — |
 | Grafana (dashboard "Clima API - Observabilidad") | http://localhost:3001 | admin / admin |
@@ -157,146 +157,37 @@ Si ya existe una medición de esa ciudad en la misma `fechaMedicion`, responde *
 
 ## 3. Arquitectura
 
-> **Diagrama C4 interactivo (4 niveles con zoom):** con el sistema levantado, abrir
-> <http://localhost:3000/arquitectura.html> (o el archivo [`frontend/public/arquitectura.html`](frontend/public/arquitectura.html)
-> directamente en el navegador). Se empieza en el **Contexto**; al hacer clic en el elemento resaltado se acerca a
-> **Contenedores** (verde), luego a **Componentes** de la API (amarillo) y por último al **Código** de `ClimaService`
-> (rojo). «Ver los 4 niveles» muestra todo junto. `python pruebas/verificar-diagrama.py` comprueba que ninguna caja
-> se solape y que ninguna línea se cruce con otra.
+La arquitectura se documenta con el **modelo C4 en 4 niveles** en un diagrama interactivo con zoom:
+
+* **En línea:** <https://clima-arquitectura-c4.onrender.com/>
+* **Local:** con el sistema levantado, <http://localhost:3000/arquitectura.html>, o el archivo
+  [`frontend/public/arquitectura.html`](frontend/public/arquitectura.html) abierto directamente en el navegador.
+
+Se empieza en el **Contexto**. Al hacer clic en el elemento resaltado se acerca a **Contenedores** (verde), luego a
+**Componentes** de la API (amarillo) y por último al **Código** de `ClimaService` (rojo). Con «Ver los 4 niveles» se
+ven todos juntos, y al hacer clic en cualquier otro elemento se muestra su detalle en el panel lateral.
+`python pruebas/verificar-diagrama.py` comprueba que ninguna caja se solape y que ninguna línea se cruce con otra.
+
+![Los 4 niveles del modelo C4](docs/diagramas/c4/c4-vista-4-niveles.png)
 
 ### 3.1 C4 — Nivel 1: Contexto
 
-```mermaid
-flowchart TB
-  usuario["👤 <b>Usuario / Cliente API</b><br/>[Persona]<br/>Consulta y registra el clima de ciudades"]:::persona
-  ops["👤 <b>Operador / DevOps</b><br/>[Persona]<br/>Monitorea la salud del sistema"]:::persona
-  clima["<b>Sistema Clima API</b><br/>[Sistema de software]<br/>API RESTful versionada con HATEOAS,<br/>cache Redis y observabilidad"]:::sistema
-  usuario -->|"Consulta y registra clima<br/>[HTTP / JSON HAL]"| clima
-  ops -->|"Revisa métricas, logs y trazas<br/>[HTTP]"| clima
-  classDef persona fill:#08427b,color:#fff,stroke:#052e56
-  classDef sistema fill:#1168bd,color:#fff,stroke:#0b4884
-```
+![C4 nivel 1: contexto](docs/diagramas/c4/c4-nivel1-contexto.png)
 
 ### 3.2 C4 — Nivel 2: Contenedores
 
-```mermaid
-flowchart LR
-  user([👤 Usuario]):::persona
-  ops([👤 Operador]):::persona
+![C4 nivel 2: contenedores](docs/diagramas/c4/c4-nivel2-contenedores.png)
 
-  subgraph sistema[Sistema Clima API - Docker Compose]
-    direction LR
-    fe["<b>Frontend</b><br/>React 18 + Vite<br/>Nginx :3000"]
-    api["<b>Clima API</b><br/>Spring Boot 3.5 / Java 17<br/>REST + HATEOAS :8080"]
-    db[("<b>PostgreSQL 16</b><br/>ciudades, climas")]
-    cache[("<b>Redis 7</b><br/>cache local")]
+### 3.3 C4 — Nivel 3: Componentes de la API
 
-    subgraph obs[Observabilidad]
-      prom["<b>Prometheus</b><br/>métricas + alertas :9090"]
-      graf["<b>Grafana</b><br/>dashboards :3001"]
-      loki["<b>Loki</b><br/>logs :3100"]
-      zip["<b>Zipkin</b><br/>trazas :9411"]
-      rexp["redis-exporter"]
-      pexp["postgres-exporter"]
-    end
-  end
+![C4 nivel 3: componentes](docs/diagramas/c4/c4-nivel3-componentes.png)
 
-  user -->|HTTP| fe
-  user -->|HTTP JSON/HAL| api
-  fe -->|"proxy /api"| api
-  api -->|JDBC / JPA| db
-  api -->|"RESP (@Cacheable)"| cache
-  api -->|push logs| loki
-  api -->|spans| zip
-  prom -->|"scrape /actuator/prometheus"| api
-  prom --> rexp --> cache
-  prom --> pexp --> db
-  graf --> prom
-  graf --> loki
-  graf --> zip
-  ops --> graf
+### 3.4 C4 — Nivel 4: Código (clases de `ClimaService` y modelo de datos)
 
-  classDef persona fill:#08427b,color:#fff,stroke:#052e56
-```
+Incluye las entidades JPA **Ciudad** y **Clima** con su relación `@ManyToOne` (Ciudad 1 — N Clima), los DTO,
+los repositorios y las excepciones de negocio.
 
-### 3.3 C4 — Nivel 3: Componentes de la API (vista en capas)
-
-```mermaid
-flowchart TB
-  subgraph api[Clima API - Spring Boot]
-    direction TB
-    subgraph web[Capa de presentación - controladores versionados]
-      raiz[RaizController<br/>/api/v1, /api/v2]
-      c1[ClimaControllerV1<br/>/api/v1/clima]
-      c2[ClimaControllerV2<br/>/api/v2/clima]
-      cc[CiudadControllerV1<br/>/api/v1/ciudades]
-      geh[GlobalExceptionHandler<br/>ProblemDetail RFC 7807]
-    end
-    subgraph hateoas[HATEOAS]
-      a1[ClimaAssemblerV1]
-      a2[ClimaAssemblerV2]
-      ac[CiudadAssembler]
-      pra[PagedResourcesAssembler]
-    end
-    subgraph negocio[Capa de negocio]
-      svc[ClimaService<br/>@Cacheable / @CacheEvict<br/>contador Micrometer]
-    end
-    subgraph datos[Capa de persistencia]
-      rc[CiudadRepository]
-      rcl[ClimaRepository]
-      ent[Entidades JPA<br/>Ciudad 1..N Clima]
-    end
-    subgraph transversal[Transversal]
-      cfg[CacheConfig - Redis + tolerancia a fallos]
-      oapi[OpenApiConfig - Swagger v1/v2]
-      act[Actuator + Micrometer<br/>Prometheus, Brave/Zipkin, Loki4j]
-    end
-  end
-  c1 & c2 & cc --> svc
-  c1 --> a1 & pra
-  c2 --> a2 & pra
-  cc --> ac & pra
-  svc --> rc & rcl --> ent
-  svc -.cache.-> redis[(Redis)]
-  ent --> pg[(PostgreSQL)]
-```
-
-### 3.4 Modelo de datos
-
-```mermaid
-erDiagram
-  CIUDADES ||--o{ CLIMAS : "tiene"
-  CIUDADES {
-    bigint id PK
-    varchar nombre
-    varchar pais
-    varchar codigo_pais
-    double latitud
-    double longitud
-    varchar nombre_normalizado "UK con pais_normalizado"
-    varchar pais_normalizado
-    timestamp fecha_creacion
-  }
-  CLIMAS {
-    bigint id PK
-    bigint ciudad_id FK
-    double temperatura
-    double sensacion_termica
-    double temperatura_min
-    double temperatura_max
-    int humedad
-    double presion
-    double velocidad_viento
-    int direccion_viento
-    int nubosidad
-    double visibilidad
-    double indice_uv "v2"
-    int probabilidad_lluvia "v2"
-    varchar descripcion
-    timestamp fecha_medicion "UK con ciudad_id"
-    timestamp fecha_registro
-  }
-```
+![C4 nivel 4: código](docs/diagramas/c4/c4-nivel4-codigo.png)
 
 ### 3.5 Diagrama de despliegue (UML)
 
