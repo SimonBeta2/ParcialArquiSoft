@@ -159,13 +159,14 @@ Si ya existe una medición de esa ciudad en la misma `fechaMedicion`, responde *
 ### 3.1 C4 — Nivel 1: Contexto
 
 ```mermaid
-C4Context
-  title Diagrama de contexto - Clima API
-  Person(usuario, "Usuario / Cliente API", "Consulta y registra el clima de ciudades")
-  Person(ops, "Operador / DevOps", "Monitorea la salud del sistema")
-  System(clima, "Sistema Clima API", "API RESTful versionada con HATEOAS, cache y observabilidad")
-  Rel(usuario, clima, "Consulta y registra clima", "HTTPS / JSON (HAL)")
-  Rel(ops, clima, "Revisa métricas, logs y trazas", "HTTP")
+flowchart TB
+  usuario["👤 <b>Usuario / Cliente API</b><br/>[Persona]<br/>Consulta y registra el clima de ciudades"]:::persona
+  ops["👤 <b>Operador / DevOps</b><br/>[Persona]<br/>Monitorea la salud del sistema"]:::persona
+  clima["<b>Sistema Clima API</b><br/>[Sistema de software]<br/>API RESTful versionada con HATEOAS,<br/>cache Redis y observabilidad"]:::sistema
+  usuario -->|"Consulta y registra clima<br/>[HTTP / JSON HAL]"| clima
+  ops -->|"Revisa métricas, logs y trazas<br/>[HTTP]"| clima
+  classDef persona fill:#08427b,color:#fff,stroke:#052e56
+  classDef sistema fill:#1168bd,color:#fff,stroke:#0b4884
 ```
 
 ### 3.2 C4 — Nivel 2: Contenedores

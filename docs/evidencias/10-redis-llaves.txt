@@ -1,1 +1,6 @@
+clima-api::clima-ciudad::argentina|buenos aires|0|5
+clima-api::clima-ciudad::colombia|medellin|0|4
+clima-api::clima-ciudad::peru|lima|0|3
 clima-api::clima-id::1
+clima-api::clima-id::5
+clima-api::clima-id::7
