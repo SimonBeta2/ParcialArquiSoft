@@ -1,0 +1,8 @@
+$ cd backend && ./mvnw -B test | grep -E 'Tests run|BUILD|Running|Total time'
+10:39:36,007 |-WARN in ch.qos.logback.core.model.processor.AppenderModelHandler - Appender named [LOKI] not referenced. Skipping further processing.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Running com.udea.clima.ClimaControllerTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.902 s -- in com.udea.clima.ClimaControllerTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  9.015 s

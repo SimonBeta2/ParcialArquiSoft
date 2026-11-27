@@ -1,0 +1,6 @@
+$ for i in 1 2 3; do curl -s -o /dev/null -w "consulta $i: HTTP %{http_code} en %{time_total}s\n" 'localhost:8080/api/v1/clima?pais=Peru&ciudad=Lima&size=6'; done
+docker logs clima-api 2>&1 | grep 'CACHE MISS' | grep "'Lima'" | grep 'tamano=6' | sed -E 's/ +[0-9]+ --- \[clima-api\] \[[^]]+\] \[[^]]+\]//'
+consulta 1: HTTP 200 en 0.014682s
+consulta 2: HTTP 200 en 0.007193s
+consulta 3: HTTP 200 en 0.007420s
+2026-11-27T10:39:58.724-05:00  INFO com.udea.clima.service.ClimaService      : CACHE MISS -> consultando PostgreSQL: clima de 'Lima' (Peru) pagina=0 tamano=6

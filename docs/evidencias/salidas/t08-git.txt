@@ -1,0 +1,9 @@
+$ git remote -v
+origin	https://github.com/SimonBeta2/ParcialArquiSoft.git (fetch)
+origin	https://github.com/SimonBeta2/ParcialArquiSoft.git (push)
+$ git log --oneline --decorate
+75146d6 (HEAD -> main, origin/main) Documento de entrega, diagramas en PNG y evidencias actualizadas
+dedde84 Parcial práctico: API RESTful de clima con HATEOAS, versionamiento y observabilidad
+$ git status
+## main...origin/main
+?? docs/evidencias/salidas/

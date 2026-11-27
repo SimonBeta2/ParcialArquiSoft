@@ -1,0 +1,10 @@
+$ docker exec clima-redis redis-cli --scan --pattern 'clima-api*' | sort; docker exec clima-redis redis-cli TTL 'clima-api::clima-ciudad::colombia|cartagena|0|3'; docker exec clima-redis redis-cli INFO stats | grep -E 'keyspace_(hits|misses)'
+clima-api::clima-ciudad::argentina|buenos aires|0|10
+clima-api::clima-ciudad::colombia|cartagena|0|3
+clima-api::clima-ciudad::colombia|pereira|0|5
+clima-api::clima-id::1
+clima-api::clima-id::5
+clima-api::clima-id::7
+299
+keyspace_hits:106
+keyspace_misses:48

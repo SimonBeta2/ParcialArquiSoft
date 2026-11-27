@@ -1,0 +1,12 @@
+$ docker compose ps --format 'table {{.Name}}\t{{.Service}}\t{{.Status}}\t{{.Ports}}' | sed -E 's/, \[::\]:[0-9]+->[0-9]+\/tcp//g'
+NAME                      SERVICE             STATUS                    PORTS
+clima-api                 api                 Up 22 minutes (healthy)   0.0.0.0:8080->8080/tcp
+clima-frontend            frontend            Up 19 minutes             0.0.0.0:3000->80/tcp
+clima-grafana             grafana             Up 20 minutes             0.0.0.0:3001->3000/tcp
+clima-loki                loki                Up 23 minutes             0.0.0.0:3100->3100/tcp
+clima-postgres            postgres            Up 23 minutes (healthy)   0.0.0.0:5432->5432/tcp
+clima-postgres-exporter   postgres-exporter   Up 23 minutes             9187/tcp
+clima-prometheus          prometheus          Up 23 minutes             0.0.0.0:9090->9090/tcp
+clima-redis               redis               Up 23 minutes (healthy)   0.0.0.0:6379->6379/tcp
+clima-redis-exporter      redis-exporter      Up 23 minutes             9121/tcp
+clima-zipkin              zipkin              Up 23 minutes (healthy)   0.0.0.0:9411->9411/tcp
